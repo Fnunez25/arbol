@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <title>Para ti ❤️</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* IZQUIERDA */
+        #text-area {
+            width: 45%;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #messages-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            font-size: 24px;
+            line-height: 1.5;
+            opacity: 0;
+            transition: opacity 2s;
+        }
+
+        #time {
+            margin-top: 30px;
+            font-size: 22px;
+            opacity: 0;
+            transition: opacity 2s;
+            color: #ffb6c1;
+            font-weight: bold;
+        }
+
+        #egg-container {
+            margin-top: 40px;
+            opacity: 0;
+            transition: opacity 1s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #egg {
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(to bottom, #fff 0%, #f0f0f0 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: relative;
+            animation: wobble 0.5s ease-in-out infinite;
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.3);
+        }
+
+        #egg.cracking {
+            animation: crack 0.5s ease-in-out;
+        }
+
+        #egg.hidden {
+            display: none;
+        }
+
+        @keyframes wobble {
+            0%, 100% { transform: translateX(-15px) rotate(-5deg); }
+            50% { transform: translateX(15px) rotate(5deg); }
+        }
+
+        @keyframes crack {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.1) rotate(5deg); }
+            50% { transform: scale(0.9) rotate(-5deg); }
+            75% { transform: scale(1.1) rotate(5deg); }
+        }
+
+        #baby-duck {
+            display: none;
+            font-size: 60px;
+            animation: hatch 1s ease-out;
+        }
+
+        #baby-duck.show {
+            display: block;
+        }
+
+        @keyframes hatch {
+            0% { transform: scale(0) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        #duck-message {
+            display: none;
+            font-size: 24px;
+            color: #ffd700;
+            font-weight: bold;
+            text-align: center;
+            animation: fadeInScale 1s ease-out;
+        }
+
+        #duck-message.show {
+            display: block;
+        }
+
+        @keyframes fadeInScale {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* DERECHA */
+        #canvas {
+            width: 55%;
+            height: 100%;
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+        }
+
+        /* =========================
+   ADAPTACIÓN MÓVIL
+========================= */
+        @media (max-width: 768px) {
+            #container {
+                flex-direction: column;
+            }
+
+            #text-area,
+            #canvas {
+                width: 100%;
+                height: 50vh;
+            }
+
+            #text-area {
+                padding: 15px;
+                text-align: center;
+                justify-content: flex-start;
+                padding-top: 30px;
+            }
+
+            .message {
+                font-size: 18px;
+                line-height: 1.4;
+            }
+
+            #time {
+                font-size: 17px;
+                margin-top: 20px;
+            }
+
+            #egg {
+                width: 60px;
+                height: 75px;
+            }
+
+            #baby-duck {
+                font-size: 45px;
+            }
+
+            #duck-message {
+                font-size: 18px;
+            }
+        }
+
+        /* Para pantallas muy pequeñas */
+        @media (max-width: 480px) {
+            .message {
+                font-size: 16px;
+            }
+
+            #messages-container {
+                gap: 10px;
+            }
+
+            #time {
+                font-size: 15px;
+            }
+
+            #egg-container {
+                margin-top: 25px;
+                gap: 15px;
+            }
+
+            #duck-message {
+                font-size: 16px;
+            }
+
+            #text-area {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="container">
+
+        <!-- IZQUIERDA: TEXTO -->
+        <div id="text-area">
+            <div id="messages-container"></div>
+            <div id="time"></div>
+            <div id="egg-container">
+                <div id="egg"></div>
+                <div id="baby-duck">🐣</div>
+                <div id="duck-message">Feliz San Valentín mami ❤️</div>
+            </div>
+        </div>
+
+        <!-- DERECHA: ÁRBOL -->
+        <canvas id="canvas"></canvas>
+
+    </div>
+
+    <script>
+        /* =========================
+   CANVAS ADAPTATIVO
+========================= */
+
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        /* =========================
+           GENERADOR DE NÚMEROS PSEUDOALEATORIOS
+        ========================= */
+
+        function PRNG(seed) {
+            let s = seed % 2147483647;
+            if (s <= 0) s += 2147483646;
+            return function () {
+                s = (s * 16807) % 2147483647;
+                return (s - 1) / 2147483646;
+            };
+        }
+
+        const random = PRNG(12345); // semilla fija
+
+        /* =========================
+           COLORES
+        ========================= */
+
+        const heartColors = ["#ff6699", "#ff3366", "#ff0033", "#ff0033"];
+
+        /* =========================
+           ESTRUCTURAS
+        ========================= */
+
+        let branches = [];
+        let hearts = [];
+        let branchIndex = 0;
+        let phase = "growing";
+        let frameCount = 0;
+
+        function Branch(x, y, length, angle, depth) {
+            this.x = x;
+            this.y = y;
+            this.length = length;
+            this.angle = angle;
+            this.depth = depth;
+        }
+
+        /* =========================
+           RESIZE CANVAS
+        ========================= */
+
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            
+            if (window.innerWidth <= 768) {
+                canvas.width = window.innerWidth * dpr;
+                canvas.height = window.innerHeight * 0.5 * dpr;
+                canvas.style.width = window.innerWidth + 'px';
+                canvas.style.height = (window.innerHeight * 0.5) + 'px';
+            } else {
+                canvas.width = window.innerWidth * 0.55 * dpr;
+                canvas.height = window.innerHeight * dpr;
+                canvas.style.width = (window.innerWidth * 0.55) + 'px';
+                canvas.style.height = window.innerHeight + 'px';
+            }
+            
+            ctx.scale(dpr, dpr);
+            
+            // Reiniciar árbol con nuevas dimensiones
+            branches = [];
+            hearts = [];
+            branchIndex = 0;
+            phase = "growing";
+            frameCount = 0;
+            
+            const baseX = window.innerWidth <= 768 ? window.innerWidth / 2 : (window.innerWidth * 0.55) / 2;
+            const baseY = window.innerWidth <= 768 ? window.innerHeight * 0.5 : window.innerHeight;
+            const baseLength = window.innerWidth <= 768 ? window.innerHeight * 0.15 : window.innerHeight / 4;
+            
+            branches.push(
+                new Branch(baseX, baseY, baseLength, -Math.PI / 2, 7)
+            );
+        }
+
+        resizeCanvas();
+        
+        let resizeTimeout;
+        window.addEventListener("resize", () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(resizeCanvas, 100);
+        });
+
+        /* =========================
+           GENERACIÓN DEL ÁRBOL
+        ========================= */
+
+        function generateBranch(branch) {
+            const x2 = branch.x + Math.cos(branch.angle) * branch.length;
+            const y2 = branch.y + Math.sin(branch.angle) * branch.length;
+
+            // Corazones en ramas (no tronco)
+            if (branch.depth < 7) {
+                // 2 corazones por rama
+                for (let i = 0; i < 2; i++) {
+                    const t = 0.3 + (i * 0.4); // posiciones fijas: 0.3 y 0.7
+                    hearts.push({
+                        x: branch.x + Math.cos(branch.angle) * branch.length * t,
+                        y: branch.y + Math.sin(branch.angle) * branch.length * t,
+                        size: 9,
+                        color: heartColors[i % heartColors.length],
+                        opacity: 0,
+                        delay: branch.depth * 5 + i * 10
+                    });
+                }
+            }
+
+            // Generar ramas hijas simétricas
+            if (branch.depth > 1) {
+                // 2 ramas simétricas
+                const angleOffset = Math.PI / 6; // 30 grados
+                const lengthFactor = 0.7;
+                
+                branches.push(
+                    new Branch(
+                        x2,
+                        y2,
+                        branch.length * lengthFactor,
+                        branch.angle - angleOffset,
+                        branch.depth - 1
+                    )
+                );
+                branches.push(
+                    new Branch(
+                        x2,
+                        y2,
+                        branch.length * lengthFactor,
+                        branch.angle + angleOffset,
+                        branch.depth - 1
+                    )
+                );
+            }
+        }
+
+        /* =========================
+           DIBUJO
+        ========================= */
+
+        function drawBranch(branch) {
+            const x2 = branch.x + Math.cos(branch.angle) * branch.length;
+            const y2 = branch.y + Math.sin(branch.angle) * branch.length;
+
+            ctx.strokeStyle = "#c19a6b";
+            ctx.lineWidth = Math.sqrt(branch.depth) * 2;
+            ctx.beginPath();
+            ctx.moveTo(branch.x, branch.y);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        }
+
+        function drawHeart(h) {
+            ctx.globalAlpha = h.opacity;
+            ctx.fillStyle = h.color;
+
+            ctx.beginPath();
+            ctx.moveTo(h.x, h.y);
+            ctx.bezierCurveTo(
+                h.x - h.size, h.y - h.size,
+                h.x - h.size * 2, h.y + h.size / 2,
+                h.x, h.y + h.size
+            );
+            ctx.bezierCurveTo(
+                h.x + h.size * 2, h.y + h.size / 2,
+                h.x + h.size, h.y - h.size,
+                h.x, h.y
+            );
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        /* =========================
+           ANIMACIÓN
+        ========================= */
+
+        const branchGrowthSpeed = 3; // Crecer una rama cada 3 frames (más lento)
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar ramas
+            branches.slice(0, branchIndex).forEach(drawBranch);
+
+            // Dibujar corazones
+            hearts.forEach(h => {
+                if (h.opacity > 0) drawHeart(h);
+            });
+
+            if (phase === "growing") {
+                frameCount++;
+                if (frameCount >= branchGrowthSpeed) {
+                    frameCount = 0;
+                    if (branchIndex < branches.length) {
+                        generateBranch(branches[branchIndex]);
+                        branchIndex++;
+                    } else {
+                        phase = "blooming";
+                    }
+                }
+            } else if (phase === "blooming") {
+                hearts.forEach(h => {
+                    if (h.delay > 0) {
+                        h.delay -= 0.5; // Ralentizar aparición de corazones
+                    } else if (h.opacity < 1) {
+                        h.opacity += 0.015; // Más lento
+                        if (h.opacity > 1) h.opacity = 1;
+                    }
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        /* =========================
+           TEXTO EMOCIONAL
+        ========================= */
+
+        const messagesContainer = document.getElementById("messages-container");
+        const timeDiv = document.getElementById("time");
+
+        const messages = [
+            "Todo empezó sin saberlo.",
+            "Y sin darme cuenta, eras tú.",
+            "Gracias por caminar conmigo.",
+            "Feliz San Valentín ❤️"
+        ];
+
+        let msgIndex = 0;
+
+        function showMessage() {
+            if (msgIndex < messages.length) {
+                const messageDiv = document.createElement("div");
+                messageDiv.className = "message";
+                messageDiv.innerHTML = messages[msgIndex];
+                messagesContainer.appendChild(messageDiv);
+                
+                setTimeout(() => {
+                    messageDiv.style.opacity = 1;
+                }, 100);
+                
+                msgIndex++;
+            }
+        }
+
+        showMessage();
+        setInterval(showMessage, 4000);
+
+        /* =========================
+           CONTADOR
+        ========================= */
+
+        const startDate = new Date("2024-03-17T00:00:00");
+
+        function updateTime() {
+            const now = new Date();
+            let diff = now - startDate;
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            diff %= 1000 * 60 * 60 * 24;
+
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            diff %= 1000 * 60 * 60;
+
+            const minutes = Math.floor(diff / (1000 * 60));
+            const seconds = Math.floor((diff / 1000) % 60);
+
+            timeDiv.innerHTML =
+                `Juntos desde hace<br>${days} días ${hours}h ${minutes}m ${seconds}s ❤️`;
+        }
+
+        setTimeout(() => {
+            timeDiv.style.opacity = 1;
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // Mostrar huevo después de 2 segundos
+            setTimeout(() => {
+                const eggContainer = document.getElementById("egg-container");
+                const egg = document.getElementById("egg");
+                const babyDuck = document.getElementById("baby-duck");
+                const duckMessage = document.getElementById("duck-message");
+                
+                eggContainer.style.opacity = 1;
+                
+                // Después de 3 segundos de movimiento, romper el huevo
+                setTimeout(() => {
+                    egg.classList.add("cracking");
+                    
+                    // Ocultar huevo y mostrar pato
+                    setTimeout(() => {
+                        egg.classList.add("hidden");
+                        babyDuck.classList.add("show");
+                        
+                        // Mostrar mensaje del pato
+                        setTimeout(() => {
+                            duckMessage.classList.add("show");
+                        }, 500);
+                    }, 500);
+                }, 3000);
+            }, 2000);
+        }, messages.length * 4000);
+    </script>
+</body>
+
+</html>
